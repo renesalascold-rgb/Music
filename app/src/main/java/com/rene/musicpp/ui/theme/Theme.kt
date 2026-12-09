@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -55,12 +56,34 @@ enum class LyricsSize(val label: String, val sp: Int) {
     XLARGE("Muy grande", 31),
 }
 
+enum class LyricsFont(val label: String, val family: FontFamily) {
+    DEFAULT("Moderna", FontFamily.SansSerif),
+    SERIF("Clásica", FontFamily.Serif),
+    MONO("Máquina", FontFamily.Monospace),
+    CURSIVE("Manuscrita", FontFamily.Cursive),
+}
+
+enum class LyricsColor(val label: String, val color: Color?) {
+    WHITE("Blanco", Color.White),
+    ACCENT("Acento", null),
+    CREAM("Crema", Color(0xFFFFF1C9)),
+    GOLD("Dorado", Color(0xFFFFD36E)),
+    PINK("Rosa", Color(0xFFFFB3E2)),
+    MINT("Menta", Color(0xFFA8F5E0)),
+    SKY("Celeste", Color(0xFFA9D8FF)),
+}
+
 data class AppearanceSettings(
     val style: DesignStyle = DesignStyle.IRIDESCENT,
     val accent: AccentChoice = AccentChoice.LAVANDA,
     /** 0 = sin brillos, 1 = normal, 1.5 = intenso. */
     val glow: Float = 1f,
     val lyricsSize: LyricsSize = LyricsSize.NORMAL,
+    val lyricsFont: LyricsFont = LyricsFont.DEFAULT,
+    val lyricsColor: LyricsColor = LyricsColor.WHITE,
+    val lyricsBold: Boolean = true,
+    /** Usar la fuente de la letra también en toda la app. */
+    val appFont: Boolean = false,
 )
 
 /** Ajustes de diseño. Al cambiarlos, toda la app se actualiza al instante. */
@@ -78,6 +101,10 @@ object Appearance {
             accent = AccentChoice.entries.getOrNull(p.getInt("accent", 0)) ?: AccentChoice.LAVANDA,
             glow = p.getFloat("glow", 1f),
             lyricsSize = LyricsSize.entries.getOrNull(p.getInt("lyrics", 0)) ?: LyricsSize.NORMAL,
+            lyricsFont = LyricsFont.entries.getOrNull(p.getInt("lyricsFont", 0)) ?: LyricsFont.DEFAULT,
+            lyricsColor = LyricsColor.entries.getOrNull(p.getInt("lyricsColor", 0)) ?: LyricsColor.WHITE,
+            lyricsBold = p.getBoolean("lyricsBold", true),
+            appFont = p.getBoolean("appFont", false),
         )
     }
 
@@ -89,6 +116,10 @@ object Appearance {
             ?.putInt("accent", s.accent.ordinal)
             ?.putFloat("glow", s.glow)
             ?.putInt("lyrics", s.lyricsSize.ordinal)
+            ?.putInt("lyricsFont", s.lyricsFont.ordinal)
+            ?.putInt("lyricsColor", s.lyricsColor.ordinal)
+            ?.putBoolean("lyricsBold", s.lyricsBold)
+            ?.putBoolean("appFont", s.appFont)
             ?.apply()
     }
 
@@ -109,6 +140,9 @@ val GlassBorder = Color.White.copy(alpha = 0.12f)
 
 /** Color de acento elegido por el usuario. */
 val AccentColor: Color get() = Appearance.current.accent.color
+
+/** Color elegido para la letra de las canciones. */
+val LyricsTextColor: Color get() = Appearance.current.lyricsColor.color ?: AccentColor
 
 /** Color para resaltar (canción actual, botones activos). */
 val MintColor: Color get() = AccentColor
@@ -153,8 +187,31 @@ fun MusicPPTheme(content: @Composable () -> Unit) {
             outlineVariant = Color(0xFF2A2B33),
         )
     }
-    MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
+    val font = Appearance.current.lyricsFont
+    val useFont = Appearance.current.appFont
+    val typography = remember(font, useFont) {
+        if (useFont) Typography().withFont(font.family) else Typography()
+    }
+    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
 }
+
+private fun Typography.withFont(f: FontFamily) = Typography(
+    displayLarge = displayLarge.copy(fontFamily = f),
+    displayMedium = displayMedium.copy(fontFamily = f),
+    displaySmall = displaySmall.copy(fontFamily = f),
+    headlineLarge = headlineLarge.copy(fontFamily = f),
+    headlineMedium = headlineMedium.copy(fontFamily = f),
+    headlineSmall = headlineSmall.copy(fontFamily = f),
+    titleLarge = titleLarge.copy(fontFamily = f),
+    titleMedium = titleMedium.copy(fontFamily = f),
+    titleSmall = titleSmall.copy(fontFamily = f),
+    bodyLarge = bodyLarge.copy(fontFamily = f),
+    bodyMedium = bodyMedium.copy(fontFamily = f),
+    bodySmall = bodySmall.copy(fontFamily = f),
+    labelLarge = labelLarge.copy(fontFamily = f),
+    labelMedium = labelMedium.copy(fontFamily = f),
+    labelSmall = labelSmall.copy(fontFamily = f),
+)
 
 // ---------- Vidrio ----------
 

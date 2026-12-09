@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -188,7 +189,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, 
 }
 
 @Composable
-fun GlassChip(label: String, selected: Boolean, onClick: () -> Unit) {
+fun GlassChip(label: String, selected: Boolean, fontFamily: FontFamily? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     val base = Modifier.clip(shape)
     val styled = if (selected) {
@@ -197,7 +198,7 @@ fun GlassChip(label: String, selected: Boolean, onClick: () -> Unit) {
         base.glass(shape)
     }
     Box(styled.clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) Color.White else TextDim)
+        Text(label, style = MaterialTheme.typography.labelLarge, fontFamily = fontFamily, color = if (selected) Color.White else TextDim)
     }
 }
 

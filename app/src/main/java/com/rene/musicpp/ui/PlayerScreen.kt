@@ -76,6 +76,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.material3.LocalTextStyle
 import com.rene.musicpp.ui.theme.Appearance
+import com.rene.musicpp.ui.theme.LyricsTextColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -323,6 +324,9 @@ fun LyricsView(
         is Lyrics.Synced -> {
             val lines = lyrics.lines
             val fontSp = Appearance.current.lyricsSize.sp
+            val base = LyricsTextColor
+            val family = Appearance.current.lyricsFont.family
+            val weight = if (Appearance.current.lyricsBold) FontWeight.Bold else FontWeight.Normal
             // Solo cambia cuando cambia la línea, no cada cuarto de segundo.
             val current by remember(lines) {
                 derivedStateOf { lines.indexOfLast { it.timeMs <= position.value } }
@@ -341,12 +345,13 @@ fun LyricsView(
                         line.text.ifBlank { "♪" },
                         fontSize = fontSp.sp,
                         lineHeight = (fontSp + 9).sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = weight,
+                        fontFamily = family,
                         style = LocalTextStyle.current.copy(shadow = LyricShadow),
                         color = when {
-                            i == current -> Color.White
-                            i < current -> Color.White.copy(alpha = 0.55f)
-                            else -> Color.White.copy(alpha = 0.62f)
+                            i == current -> base
+                            i < current -> base.copy(alpha = 0.55f)
+                            else -> base.copy(alpha = 0.62f)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -364,9 +369,10 @@ fun LyricsView(
                 lyrics.text,
                 fontSize = fontSp.sp,
                 lineHeight = (fontSp + 10).sp,
-                color = Color.White,
+                color = LyricsTextColor,
+                fontFamily = Appearance.current.lyricsFont.family,
                 style = LocalTextStyle.current.copy(shadow = LyricShadow),
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = if (Appearance.current.lyricsBold) FontWeight.SemiBold else FontWeight.Normal,
                 modifier = modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
             )
         }

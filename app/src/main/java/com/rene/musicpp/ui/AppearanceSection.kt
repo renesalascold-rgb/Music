@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,7 +45,10 @@ import com.rene.musicpp.ui.theme.BgColor
 import com.rene.musicpp.ui.theme.BgTop
 import com.rene.musicpp.ui.theme.DesignStyle
 import com.rene.musicpp.ui.theme.IridescentColors
+import com.rene.musicpp.ui.theme.LyricsColor
+import com.rene.musicpp.ui.theme.LyricsFont
 import com.rene.musicpp.ui.theme.LyricsSize
+import com.rene.musicpp.ui.theme.LyricsTextColor
 import com.rene.musicpp.ui.theme.MinimalBg
 import com.rene.musicpp.ui.theme.MinimalCard
 import com.rene.musicpp.ui.theme.TextDim
@@ -115,9 +119,78 @@ fun AppearanceSection() {
             )
         }
 
-        Spacer(Modifier.height(8.dp))
-        Text("Tamaño de la letra de canciones", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(16.dp))
+        Text("Letra de las canciones", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+
+        // Vista previa en vivo, sobre el mismo panel oscuro del reproductor.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF1B1C24), Color(0xFF0E0F13))))
+                .padding(16.dp)
+        ) {
+            val base = LyricsTextColor
+            val weight = if (s.lyricsBold) FontWeight.Bold else FontWeight.Normal
+            Text(
+                "Esta es la línea que suena ahora",
+                fontSize = s.lyricsSize.sp.sp,
+                lineHeight = (s.lyricsSize.sp + 9).sp,
+                fontFamily = s.lyricsFont.family,
+                fontWeight = weight,
+                color = base,
+            )
+            Text(
+                "Así se ve la siguiente línea",
+                fontSize = s.lyricsSize.sp.sp,
+                lineHeight = (s.lyricsSize.sp + 9).sp,
+                fontFamily = s.lyricsFont.family,
+                fontWeight = weight,
+                color = base.copy(alpha = 0.62f),
+            )
+        }
+
+        Text("Color", style = MaterialTheme.typography.titleSmall)
     }
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(LyricsColor.entries.size) { i ->
+            val choice = LyricsColor.entries[i]
+            val selected = s.lyricsColor == choice
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(choice.color ?: AccentColor)
+                        .then(if (selected) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)
+                        .clickable { Appearance.update { it.copy(lyricsColor = choice) } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF111111))
+                }
+                Text(choice.label, style = MaterialTheme.typography.labelSmall, color = TextDim)
+            }
+        }
+    }
+
+    Text("Fuente", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(LyricsFont.entries.size) { i ->
+            val font = LyricsFont.entries[i]
+            GlassChip(font.label, selected = s.lyricsFont == font, fontFamily = font.family) {
+                Appearance.update { it.copy(lyricsFont = font) }
+            }
+        }
+    }
+
+    Text("Tamaño", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -128,13 +201,26 @@ fun AppearanceSection() {
                 Appearance.update { it.copy(lyricsSize = size) }
             }
         }
+        item {
+            GlassChip("Negrita", selected = s.lyricsBold) {
+                Appearance.update { it.copy(lyricsBold = !it.lyricsBold) }
+            }
+        }
     }
-    Text(
-        "Así se ve la letra",
-        fontSize = s.lyricsSize.sp.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { Appearance.update { it.copy(appFont = !it.appFont) } }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Usar esta fuente en toda la app", style = MaterialTheme.typography.bodyLarge)
+            Text("Títulos, listas y botones con la fuente «${s.lyricsFont.label}»", style = MaterialTheme.typography.bodySmall, color = TextDim)
+        }
+        Switch(checked = s.appFont, onCheckedChange = { on -> Appearance.update { it.copy(appFont = on) } })
+    }
 }
 
 @Composable

@@ -115,7 +115,7 @@ fun SettingsScreen(vm: MainViewModel, onPickLyricsFolder: () -> Unit) {
 
         SectionTitle("Acerca de")
         ListItem(
-            headlineContent = { Text("MusicPP 1.2") },
+            headlineContent = { Text("MusicPP 1.3") },
             supportingContent = { Text("Sin anuncios, sin cuentas y sin internet. Solo tu música.", color = TextDim) },
             leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
             colors = itemColors,

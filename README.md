@@ -2,6 +2,11 @@
 
 Reproductor de música para Android, **sin anuncios, sin cuentas y sin internet**. Solo tu música.
 
+## Novedades de la 1.3
+
+- **Letra personalizable** (Ajustes → Apariencia → Letra de las canciones): color (blanco, acento, crema, dorado, rosa, menta, celeste), fuente (Moderna, Clásica, Máquina, Manuscrita), tamaño y negrita, con vista previa en vivo.
+- Opción para **usar esa fuente en toda la app**.
+
 ## Novedades de la 1.2
 
 - **Ajustes → Apariencia**: elige el estilo **Tornasol** o **Minimalista** (fondo negro liso, tarjetas planas, sin brillos), el color de acento (7 opciones), qué tan intensos son los brillos del fondo y el tamaño de la letra de las canciones. Los cambios se ven al instante.
