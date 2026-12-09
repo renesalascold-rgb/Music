@@ -2,6 +2,11 @@
 
 Reproductor de música para Android, **sin anuncios, sin cuentas y sin internet**. Solo tu música.
 
+## Novedades de la 1.2
+
+- **Ajustes → Apariencia**: elige el estilo **Tornasol** o **Minimalista** (fondo negro liso, tarjetas planas, sin brillos), el color de acento (7 opciones), qué tan intensos son los brillos del fondo y el tamaño de la letra de las canciones. Los cambios se ven al instante.
+- **La letra ya no se pierde en el fondo**: se muestra sobre un panel oscuro, con sombra y más contraste; los brillos bajan mientras ves la letra.
+
 ## Novedades de la 1.1
 
 - **Carpetas**: pestaña «Mis Carpetas» en cuadrícula. Las grabaciones, WhatsApp, tonos y alarmas se ocultan solas; puedes mostrar u ocultar cualquier carpeta desde su menú ⋮.

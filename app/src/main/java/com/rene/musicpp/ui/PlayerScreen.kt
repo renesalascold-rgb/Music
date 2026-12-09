@@ -71,6 +71,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.background
+import androidx.compose.material3.LocalTextStyle
+import com.rene.musicpp.ui.theme.Appearance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +92,8 @@ import com.rene.musicpp.ui.theme.TextDim
 import com.rene.musicpp.ui.theme.glass
 import com.rene.musicpp.util.formatTime
 import kotlinx.coroutines.delay
+
+private val LyricShadow = Shadow(color = Color.Black.copy(alpha = 0.7f), offset = Offset(0f, 2f), blurRadius = 8f)
 
 private enum class PlayerSheet { Queue, Equalizer, Timer, AddToPlaylist }
 
@@ -119,7 +126,7 @@ fun PlayerScreen(vm: MainViewModel, onClose: () -> Unit) {
             .fillMaxSize()
             // Evita que los toques pasen a la pantalla de abajo.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-        intensity = 2.2f,
+        intensity = if (showLyrics) 0.7f else 2.2f,
     ) {
         Column(
             Modifier
@@ -154,7 +161,16 @@ fun PlayerScreen(vm: MainViewModel, onClose: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 if (showLyrics) {
-                    LyricsView(lyrics, position, lyricsLoading, onSeek = vm::seekTo, modifier = Modifier.fillMaxSize())
+                    // Panel oscuro detrás de la letra para que nunca se pierda en el fondo.
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color.Black.copy(alpha = if (Appearance.isMinimal) 0f else 0.55f))
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        LyricsView(lyrics, position, lyricsLoading, onSeek = vm::seekTo, modifier = Modifier.fillMaxSize())
+                    }
                 } else {
                     val frame = RoundedCornerShape(22.dp)
                     Box(
@@ -306,6 +322,7 @@ fun LyricsView(
     when (lyrics) {
         is Lyrics.Synced -> {
             val lines = lyrics.lines
+            val fontSp = Appearance.current.lyricsSize.sp
             // Solo cambia cuando cambia la línea, no cada cuarto de segundo.
             val current by remember(lines) {
                 derivedStateOf { lines.indexOfLast { it.timeMs <= position.value } }
@@ -322,13 +339,14 @@ fun LyricsView(
                 itemsIndexed(lines) { i, line ->
                     Text(
                         line.text.ifBlank { "♪" },
-                        fontSize = 22.sp,
-                        lineHeight = 30.sp,
+                        fontSize = fontSp.sp,
+                        lineHeight = (fontSp + 9).sp,
                         fontWeight = FontWeight.Bold,
+                        style = LocalTextStyle.current.copy(shadow = LyricShadow),
                         color = when {
                             i == current -> Color.White
-                            i < current -> Color.White.copy(alpha = 0.45f)
-                            else -> Color.White.copy(alpha = 0.3f)
+                            i < current -> Color.White.copy(alpha = 0.55f)
+                            else -> Color.White.copy(alpha = 0.62f)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -341,10 +359,13 @@ fun LyricsView(
         }
 
         is Lyrics.Plain -> {
+            val fontSp = Appearance.current.lyricsSize.sp - 2
             Text(
                 lyrics.text,
-                fontSize = 20.sp,
-                lineHeight = 30.sp,
+                fontSize = fontSp.sp,
+                lineHeight = (fontSp + 10).sp,
+                color = Color.White,
+                style = LocalTextStyle.current.copy(shadow = LyricShadow),
                 fontWeight = FontWeight.SemiBold,
                 modifier = modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
             )

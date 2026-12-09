@@ -82,6 +82,7 @@ import coil.request.ImageRequest
 import com.rene.musicpp.data.MusicFolder
 import com.rene.musicpp.data.Song
 import com.rene.musicpp.ui.theme.AccentColor
+import com.rene.musicpp.ui.theme.Appearance
 import com.rene.musicpp.ui.theme.Card2Color
 import com.rene.musicpp.ui.theme.GlassFill
 import com.rene.musicpp.ui.theme.GlassFillStrong
@@ -624,15 +625,30 @@ fun SongCollection(
 /** Botón de play con brillo y borde tornasol, como en el diseño. */
 @Composable
 fun GlowPlayButton(isPlaying: Boolean, onClick: () -> Unit, size: Dp = 76.dp) {
+    val icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
+    val description = if (isPlaying) "Pausar" else "Reproducir"
+    if (Appearance.isMinimal) {
+        // Minimalista: círculo sólido del color de acento.
+        Box(Modifier.size(size + 28.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(size).clip(CircleShape).background(AccentColor).clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = description, tint = Color(0xFF111111), modifier = Modifier.size(size * 0.5f))
+            }
+        }
+        return
+    }
     val density = LocalDensity.current
     val glowRadius = with(density) { (size * 0.95f).toPx() }
+    val glowColor = AccentColor
     Box(
         Modifier
             .size(size + 28.dp)
             .drawBehind {
                 drawCircle(
                     brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(AccentColor.copy(alpha = 0.35f), Color.Transparent),
+                        listOf(glowColor.copy(alpha = 0.35f), Color.Transparent),
                         center = center,
                         radius = glowRadius,
                     ),
@@ -650,12 +666,7 @@ fun GlowPlayButton(isPlaying: Boolean, onClick: () -> Unit, size: Dp = 76.dp) {
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                tint = Color.White,
-                modifier = Modifier.size(size * 0.5f),
-            )
+            Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(size * 0.5f))
         }
     }
 }
