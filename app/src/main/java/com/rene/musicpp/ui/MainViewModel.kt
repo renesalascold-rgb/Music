@@ -1,9 +1,12 @@
 package com.rene.musicpp.ui
 
 import android.app.Application
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,12 +17,19 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.rene.musicpp.data.FavoritesStore
+import com.rene.musicpp.data.FolderPrefs
+import com.rene.musicpp.data.Library
+import com.rene.musicpp.data.LibraryBuilder
 import com.rene.musicpp.data.Lyrics
 import com.rene.musicpp.data.LyricsLoader
+import com.rene.musicpp.data.MediaMover
+import com.rene.musicpp.data.MusicFolder
 import com.rene.musicpp.data.MusicRepository
 import com.rene.musicpp.data.Playlist
 import com.rene.musicpp.data.PlaylistStore
 import com.rene.musicpp.data.Song
+import com.rene.musicpp.data.relativeDirOf
 import com.rene.musicpp.playback.EqualizerManager
 import com.rene.musicpp.playback.PlaybackService
 import com.rene.musicpp.playback.SleepTimer
@@ -27,14 +37,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 
 data class NowPlaying(
@@ -71,15 +91,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = appContext.getSharedPreferences("musicpp", Context.MODE_PRIVATE)
     private val saveMutex = Mutex()
 
-    // ---------- Biblioteca ----------
-    private val _songs = MutableStateFlow<List<Song>>(emptyList())
-    val songs: StateFlow<List<Song>> = _songs.asStateFlow()
+    // ---------- Biblioteca y carpetas ----------
+    private val _allSongs = MutableStateFlow<List<Song>>(emptyList())
+    private val _folderPrefs = MutableStateFlow(FolderPrefs.load(appContext))
+
+    /** Canciones visibles + todas las carpetas. Se calcula fuera del hilo principal. */
+    val library: StateFlow<Library> = combine(_allSongs, _folderPrefs) { all, fp -> LibraryBuilder.build(all, fp) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Library())
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
     private var songsByKey: Map<String, Song> = emptyMap()
     private var loadedOnce = false
+
+    // ---------- Favoritas ----------
+    private val favoritesStore = FavoritesStore(appContext)
+    private val _favorites = MutableStateFlow(favoritesStore.load())
+    val favorites: StateFlow<List<String>> = _favorites.asStateFlow()
+
+    // ---------- Mover archivos ----------
+    data class MoveJob(val songs: List<Song>, val target: MusicFolder, val intent: PendingIntent?)
+
+    private val _pendingMove = MutableStateFlow<MoveJob?>(null)
+    val pendingMove: StateFlow<MoveJob?> = _pendingMove.asStateFlow()
+    var moveDialogLaunched = false
+
+    private val _busy = MutableStateFlow<String?>(null)
+    val busy: StateFlow<String?> = _busy.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     // ---------- Playlists ----------
     private val _playlists = MutableStateFlow<List<Playlist>>(emptyList())
@@ -91,6 +134,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _position = MutableStateFlow(0L)
     val position: StateFlow<Long> = _position.asStateFlow()
+
+    /** Solo la canción actual: las listas se actualizan aquí sin redibujarse por play/pausa. */
+    val nowPlayingKey: StateFlow<String?> = _player.map { it.nowPlaying?.key }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // ---------- Letras ----------
     private val _lyrics = MutableStateFlow<Lyrics>(Lyrics.None)
@@ -169,7 +217,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 emptyList()
             }
             songsByKey = list.associateBy { it.key }
-            _songs.value = list
+            _allSongs.value = list
             _loading.value = false
             lyricsKey = null
             maybeLoadLyrics(_player.value.nowPlaying)
@@ -349,7 +397,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val song = songsByKey[np.key]
-            ?: Song(-1, np.title, np.artist, np.album, 0, 0, Uri.parse(np.key), null, 0)
+            ?: Song(-1, np.title, np.artist, np.album, 0, 0, Uri.parse(np.key), null, "", null, 0, 0)
         lyricsJob = viewModelScope.launch {
             _lyricsLoading.value = true
             val result = try {
@@ -424,6 +472,146 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (i < 0 || j !in p.songKeys.indices) p
             else p.copy(songKeys = p.songKeys.toMutableList().apply { add(j, removeAt(i)) })
         }
+    }
+
+    // ================= Favoritas =================
+
+    fun favoriteSongs(keys: List<String>): List<Song> = keys.mapNotNull { songsByKey[it] }
+
+    fun toggleFavorite(key: String) {
+        val list = _favorites.value
+        setFavorites(if (key in list) list - key else listOf(key) + list)
+    }
+
+    fun addFavorites(keys: List<String>) {
+        val list = _favorites.value
+        setFavorites(keys.filter { it !in list } + list)
+        _messages.tryEmit(if (keys.size == 1) "Agregada a favoritas" else "${keys.size} canciones en favoritas")
+    }
+
+    private fun setFavorites(list: List<String>) {
+        _favorites.value = list
+        favoritesStore.save(list)
+    }
+
+    // ================= Carpetas =================
+
+    fun setFolderHidden(path: String, hidden: Boolean) {
+        val fp = _folderPrefs.value
+        updateFolderPrefs(
+            if (hidden) fp.copy(hidden = fp.hidden + path, shown = fp.shown - path)
+            else fp.copy(shown = fp.shown + path, hidden = fp.hidden - path)
+        )
+        _messages.tryEmit(if (hidden) "Carpeta oculta" else "Carpeta visible")
+    }
+
+    fun resetFolderVisibility() {
+        updateFolderPrefs(_folderPrefs.value.copy(shown = emptySet(), hidden = emptySet()))
+        _messages.tryEmit("Carpetas restablecidas")
+    }
+
+    private fun updateFolderPrefs(fp: FolderPrefs) {
+        _folderPrefs.value = fp
+        FolderPrefs.save(appContext, fp)
+    }
+
+    /** Crea una carpeta real dentro de Música. */
+    @Suppress("DEPRECATION")
+    fun createFolder(rawName: String): MusicFolder? {
+        val name = rawName.replace(Regex("""[\\/:*?"<>|]"""), "").trim().take(60)
+        if (name.isEmpty() || name.startsWith(".")) {
+            _messages.tryEmit("Ese nombre no se puede usar")
+            return null
+        }
+        val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+        val dir = File(musicDir, name)
+        runCatching { dir.mkdirs() }
+        val path = dir.absolutePath
+        val fp = _folderPrefs.value
+        updateFolderPrefs(fp.copy(created = fp.created + path, hidden = fp.hidden - path))
+        return library.value.folders.find { it.path == path }
+            ?: MusicFolder(
+                path = path,
+                name = name,
+                relativeDir = relativeDirOf(path) ?: "${Environment.DIRECTORY_MUSIC}/$name/",
+                songs = emptyList(),
+                sizeBytes = 0,
+                hidden = false,
+                createdInApp = true,
+                lastAdded = Long.MAX_VALUE,
+            )
+    }
+
+    /** Quita una carpeta creada en la app de la lista (solo si está vacía). */
+    fun forgetCreatedFolder(path: String) {
+        val fp = _folderPrefs.value
+        updateFolderPrefs(fp.copy(created = fp.created - path))
+        runCatching {
+            val dir = File(path)
+            if (dir.isDirectory && dir.list().isNullOrEmpty()) dir.delete()
+        }
+    }
+
+    // ================= Mover archivos =================
+
+    fun requestMove(songs: List<Song>, target: MusicFolder) {
+        val toMove = songs.filter { it.folder != target.path }
+        if (toMove.isEmpty()) {
+            _messages.tryEmit("Ya están en «${target.name}»")
+            return
+        }
+        val intent = if (MediaMover.needsWriteRequest && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                MediaMover.writeRequest(appContext, toMove)
+            } catch (e: Exception) {
+                _messages.tryEmit("Android no permitió mover estos archivos")
+                return
+            }
+        } else {
+            null
+        }
+        moveDialogLaunched = false
+        _pendingMove.value = MoveJob(toMove, target, intent)
+    }
+
+    /** Se llama cuando el usuario acepta (o rechaza) el aviso de Android. */
+    fun confirmMove(granted: Boolean) {
+        val job = _pendingMove.value ?: return
+        _pendingMove.value = null
+        moveDialogLaunched = false
+        if (!granted) {
+            _messages.tryEmit("No se movió ningún archivo")
+            return
+        }
+        viewModelScope.launch {
+            val n = job.songs.size
+            _busy.value = if (n == 1) "Moviendo 1 canción…" else "Moviendo $n canciones…"
+            val result = try {
+                MediaMover.move(appContext, job.songs, job.target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                MediaMover.Result(0, n, emptyMap())
+            }
+            if (result.keyChanges.isNotEmpty()) migrateKeys(result.keyChanges)
+            _busy.value = null
+            _messages.tryEmit(
+                when {
+                    result.failed == 0 -> "${result.moved} movidas a «${job.target.name}»"
+                    result.moved == 0 -> "No se pudieron mover (puede que esa carpeta no lo permita)"
+                    else -> "${result.moved} movidas, ${result.failed} no se pudieron mover"
+                }
+            )
+            loadSongs(force = true)
+        }
+    }
+
+    /** En Android 8–10 los archivos movidos cambian de identificador: se actualizan playlists y favoritas. */
+    private fun migrateKeys(changes: Map<String, String>) {
+        updatePlaylists { list ->
+            list.map { p -> p.copy(songKeys = p.songKeys.map { changes[it] ?: it }) }
+        }
+        setFavorites(_favorites.value.map { changes[it] ?: it })
     }
 
     // ================= Ecualizador y temporizador =================

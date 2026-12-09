@@ -5,6 +5,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
+/** Guarda la lista de favoritas (la más reciente primero). */
+class FavoritesStore(context: Context) {
+    private val prefs = context.getSharedPreferences("favorites", Context.MODE_PRIVATE)
+
+    fun load(): List<String> =
+        prefs.getString("keys", null)?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
+
+    fun save(keys: List<String>) {
+        prefs.edit().putString("keys", keys.joinToString("\n")).apply()
+    }
+}
+
 /** Guarda las playlists en un archivo JSON dentro de la app (no necesita internet). */
 class PlaylistStore(context: Context) {
     private val file = File(context.filesDir, "playlists.json")

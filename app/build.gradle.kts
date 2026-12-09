@@ -12,14 +12,30 @@ android {
         applicationId = "com.rene.musicpp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // Firma fija: así cada APK nuevo se instala encima del anterior sin borrar tus playlists.
+    signingConfigs {
+        create("musicpp") {
+            storeFile = file("musicpp.keystore")
+            storePassword = "musicpp"
+            keyAlias = "musicpp"
+            keyPassword = "musicpp"
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            // Versión optimizada: mucho más rápida que la de depuración.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("musicpp")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("musicpp")
         }
     }
     compileOptions {
@@ -48,6 +64,7 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")

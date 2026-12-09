@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,28 +16,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,14 +52,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rene.musicpp.data.Playlist
 import com.rene.musicpp.data.Song
-import com.rene.musicpp.ui.theme.AccentColor
+import com.rene.musicpp.ui.theme.Card2Color
+import com.rene.musicpp.ui.theme.MintColor
 import com.rene.musicpp.ui.theme.TextDim
+import com.rene.musicpp.ui.theme.glass
 import com.rene.musicpp.util.norm
 
 @Composable
 fun PlaylistsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
     val playlists by vm.playlists.collectAsStateWithLifecycle()
-    val songs by vm.songs.collectAsStateWithLifecycle()
+    val library by vm.library.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Playlist?>(null) }
     var deleting by remember { mutableStateOf<Playlist?>(null) }
@@ -82,28 +79,39 @@ fun PlaylistsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
                 onAction = { creating = true },
             )
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 items(playlists, key = { it.id }) { p ->
-                    val list = remember(p, songs) { vm.songsOf(p) }
+                    val list = remember(p, library) { vm.songsOf(p) }
                     var menu by remember { mutableStateOf(false) }
-                    ListItem(
-                        headlineContent = { Text(p.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text("Playlist • ${list.size} canciones", color = TextDim) },
-                        leadingContent = { Artwork(list.firstOrNull()?.artUri, Modifier.size(56.dp)) },
-                        trailingContent = {
-                            Box {
-                                IconButton(onClick = { menu = true }) {
-                                    Icon(Icons.Rounded.MoreVert, contentDescription = "Opciones", tint = TextDim)
-                                }
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                    DropdownMenuItem(text = { Text("Renombrar") }, onClick = { menu = false; renaming = p })
-                                    DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menu = false; deleting = p })
-                                }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .glass(RoundedCornerShape(16.dp))
+                            .clickable { onOpen(p.id) }
+                            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Artwork(list.firstOrNull()?.artUri, Modifier.size(56.dp), corner = 10.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Playlist • ${list.size} canciones", style = MaterialTheme.typography.bodySmall, color = TextDim)
+                        }
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(Icons.Rounded.MoreVert, contentDescription = "Opciones", tint = TextDim)
                             }
-                        },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable { onOpen(p.id) },
-                    )
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(text = { Text("Reproducir") }, onClick = { menu = false; vm.playSongs(list, 0, shuffle = false) })
+                                DropdownMenuItem(text = { Text("Renombrar") }, onClick = { menu = false; renaming = p })
+                                DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menu = false; deleting = p })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -124,6 +132,7 @@ fun PlaylistsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
     deleting?.let { p ->
         AlertDialog(
             onDismissRequest = { deleting = null },
+            containerColor = Card2Color,
             title = { Text("¿Eliminar «${p.name}»?") },
             text = { Text("Solo se borra la playlist. Tus canciones se quedan en el celular.") },
             confirmButton = {
@@ -138,46 +147,33 @@ fun PlaylistsScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
 fun PlaylistDetailScreen(vm: MainViewModel, playlistId: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val playlists by vm.playlists.collectAsStateWithLifecycle()
-    val allSongs by vm.songs.collectAsStateWithLifecycle()
-    val player by vm.player.collectAsStateWithLifecycle()
+    val library by vm.library.collectAsStateWithLifecycle()
 
     val playlist = playlists.find { it.id == playlistId }
     if (playlist == null) {
         LaunchedEffect(playlistId) { onBack() }
         return
     }
-    val list = remember(playlist, allSongs) { vm.songsOf(playlist) }
+    val list = remember(playlist, library) { vm.songsOf(playlist) }
     var picking by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
-    var addTarget by remember { mutableStateOf<List<Song>?>(null) }
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(
-            title = playlist.name,
-            subtitle = "${list.size} canciones",
-            navigation = {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás") }
-            },
-        ) {
-            IconButton(onClick = { renaming = true }) { Icon(Icons.Rounded.Edit, contentDescription = "Renombrar") }
-            IconButton(onClick = { picking = true }) { Icon(Icons.Rounded.Add, contentDescription = "Agregar canciones") }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Button(onClick = { vm.playSongs(list, 0, shuffle = false) }, enabled = list.isNotEmpty()) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Reproducir")
+    SongCollection(
+        vm = vm,
+        songs = list,
+        header = {
+            ScreenHeader(
+                title = playlist.name,
+                subtitle = "${list.size} canciones",
+                navigation = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás") }
+                },
+            ) {
+                IconButton(onClick = { renaming = true }) { Icon(Icons.Rounded.Edit, contentDescription = "Renombrar") }
+                IconButton(onClick = { picking = true }) { Icon(Icons.Rounded.Add, contentDescription = "Agregar canciones") }
             }
-            OutlinedButton(onClick = { vm.playSongs(list, shuffle = true) }, enabled = list.isNotEmpty()) {
-                Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Aleatorio")
-            }
-        }
-        if (list.isEmpty()) {
+        },
+        empty = {
             EmptyState(
                 icon = Icons.AutoMirrored.Rounded.QueueMusic,
                 title = "Playlist vacía",
@@ -185,34 +181,22 @@ fun PlaylistDetailScreen(vm: MainViewModel, playlistId: String, onBack: () -> Un
                 actionLabel = "Agregar canciones",
                 onAction = { picking = true },
             )
-        } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                itemsIndexed(list, key = { _, s -> s.key }) { i, s ->
-                    val actions = buildList {
-                        add(SongMenuAction("Reproducir a continuación") { vm.playNext(s) })
-                        add(SongMenuAction("Agregar a la cola") { vm.addToQueue(s) })
-                        add(SongMenuAction("Agregar a otra playlist…") { addTarget = listOf(s) })
-                        if (i > 0) add(SongMenuAction("Subir") { vm.moveInPlaylist(playlist.id, s.key, -1) })
-                        if (i < list.lastIndex) add(SongMenuAction("Bajar") { vm.moveInPlaylist(playlist.id, s.key, 1) })
-                        add(SongMenuAction("Quitar de la playlist") {
-                            vm.removeFromPlaylist(playlist.id, s.key)
-                            Toast.makeText(context, "Quitada de «${playlist.name}»", Toast.LENGTH_SHORT).show()
-                        })
-                    }
-                    SongRow(
-                        song = s,
-                        isCurrent = s.key == player.nowPlaying?.key,
-                        onClick = { vm.playSongs(list, i) },
-                        menu = actions,
-                    )
-                }
+        },
+        extraMenu = { s, i ->
+            buildList {
+                if (i > 0) add(SongMenuAction("Subir en la playlist") { vm.moveInPlaylist(playlist.id, s.key, -1) })
+                if (i < list.lastIndex) add(SongMenuAction("Bajar en la playlist") { vm.moveInPlaylist(playlist.id, s.key, 1) })
+                add(SongMenuAction("Quitar de la playlist") {
+                    vm.removeFromPlaylist(playlist.id, s.key)
+                    Toast.makeText(context, "Quitada de «${playlist.name}»", Toast.LENGTH_SHORT).show()
+                })
             }
-        }
-    }
+        },
+    )
 
     if (picking) {
         SongPickerSheet(
-            songs = allSongs,
+            songs = library.songs,
             alreadyIn = playlist.songKeys.toSet(),
             onDismiss = { picking = false },
         ) { keys ->
@@ -226,7 +210,6 @@ fun PlaylistDetailScreen(vm: MainViewModel, playlistId: String, onBack: () -> Un
             renaming = false
         }
     }
-    addTarget?.let { target -> AddToPlaylistSheet(vm, target) { addTarget = null } }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -241,7 +224,7 @@ fun SongPickerSheet(
     var selected by remember { mutableStateOf(setOf<String>()) }
     val filtered = remember(songs, query) {
         val q = query.norm()
-        if (q.isEmpty()) songs else songs.filter { it.searchText.contains(q) }
+        sortSongs(if (q.isEmpty()) songs else songs.filter { it.searchText.contains(q) }, SortMode.TITLE)
     }
 
     ModalBottomSheet(
@@ -258,14 +241,14 @@ fun SongPickerSheet(
             TextButton(
                 enabled = selected.isNotEmpty(),
                 onClick = {
-                    onAdd(songs.filter { it.key in selected }.map { it.key })
+                    onAdd(sortSongs(songs.filter { it.key in selected }, SortMode.TITLE).map { it.key })
                     onDismiss()
                 },
             ) { Text("Agregar (${selected.size})") }
         }
         SearchField(query, { query = it }, "Buscar")
         LazyColumn(Modifier.fillMaxHeight(0.85f)) {
-            items(filtered, key = { it.id }) { s ->
+            items(filtered, key = { it.key }) { s ->
                 val already = s.key in alreadyIn
                 val checked = already || s.key in selected
                 Row(
@@ -286,7 +269,7 @@ fun SongPickerSheet(
                             s.title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            color = if (already) TextDim else if (s.key in selected) AccentColor else Color.White,
+                            color = if (already) TextDim else if (s.key in selected) MintColor else Color.White,
                         )
                         Text(
                             if (already) "Ya está en la playlist" else s.artist,

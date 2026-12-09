@@ -2,9 +2,19 @@
 
 Reproductor de música para Android, **sin anuncios, sin cuentas y sin internet**. Solo tu música.
 
+## Novedades de la 1.1
+
+- **Carpetas**: pestaña «Mis Carpetas» en cuadrícula. Las grabaciones, WhatsApp, tonos y alarmas se ocultan solas; puedes mostrar u ocultar cualquier carpeta desde su menú ⋮.
+- **Crear carpetas** (se crean de verdad dentro de *Música*) y **mover canciones** entre carpetas: menú ⋮ → «Mover a carpeta…», o mantén presionada una canción para seleccionar varias. En Android 11+ el sistema pide permiso una vez por cada movimiento.
+- **Favoritas** con el corazón del reproductor.
+- **Más rápida**: ahora se compila la versión optimizada (R8), con perfiles de arranque y menos redibujados.
+- **Nuevo diseño** de vidrio oscuro con brillos tornasol.
+
+> Importante: la 1.1 usa una firma fija. Si tenías la 1.0, desinstálala una vez antes de instalar esta. De aquí en adelante, cada APK nuevo se instala encima sin perder nada.
+
 ## Qué hace
 
-- **Encuentra sola tus canciones**: busca en todo el celular los MP3, M4A, FLAC, OGG, etc. (ignora audios de menos de 30 s, como notas de voz).
+- **Encuentra sola tus canciones**: busca en todo el celular los MP3, M4A, FLAC, OGG, etc. (ignora audios de menos de 30 s, tonos y grabaciones).
 - **Playlists propias**: crear, renombrar, eliminar, agregar varias canciones a la vez, reordenar y quitar.
 - **Reproducción**: play/pausa, siguiente/anterior, aleatorio, repetir (todo / una), cola editable, "reproducir a continuación".
 - **Segundo plano**: sigue sonando con la pantalla apagada y tiene controles en la notificación, en la pantalla bloqueada y en audífonos Bluetooth. Se pausa si desconectas los audífonos.

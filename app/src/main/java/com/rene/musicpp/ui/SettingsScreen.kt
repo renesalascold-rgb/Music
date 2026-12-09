@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -50,7 +51,8 @@ private fun SectionTitle(text: String) {
 @Composable
 fun SettingsScreen(vm: MainViewModel, onPickLyricsFolder: () -> Unit) {
     val folder by vm.lyricsFolder.collectAsStateWithLifecycle()
-    val songs by vm.songs.collectAsStateWithLifecycle()
+    val library by vm.library.collectAsStateWithLifecycle()
+    val hiddenCount = library.folders.count { it.hidden }
     val loading by vm.loading.collectAsStateWithLifecycle()
     val itemColors = ListItemDefaults.colors(containerColor = Color.Transparent)
 
@@ -88,16 +90,29 @@ fun SettingsScreen(vm: MainViewModel, onPickLyricsFolder: () -> Unit) {
         ListItem(
             headlineContent = { Text("Volver a buscar canciones") },
             supportingContent = {
-                Text(if (loading) "Buscando…" else "${songs.size} canciones encontradas en el celular", color = TextDim)
+                Text(if (loading) "Buscando…" else "${library.songs.size} canciones visibles en ${library.folders.size - hiddenCount} carpetas", color = TextDim)
             },
             leadingContent = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
             colors = itemColors,
             modifier = Modifier.clickable { vm.loadSongs(force = true) },
         )
 
+        ListItem(
+            headlineContent = { Text("Restablecer carpetas ocultas") },
+            supportingContent = {
+                Text(
+                    "Ahora hay $hiddenCount ocultas. Vuelve a ocultar solo grabaciones, WhatsApp y tonos del sistema.",
+                    color = TextDim,
+                )
+            },
+            leadingContent = { Icon(Icons.Rounded.VisibilityOff, contentDescription = null) },
+            colors = itemColors,
+            modifier = Modifier.clickable { vm.resetFolderVisibility() },
+        )
+
         SectionTitle("Acerca de")
         ListItem(
-            headlineContent = { Text("MusicPP 1.0") },
+            headlineContent = { Text("MusicPP 1.1") },
             supportingContent = { Text("Sin anuncios, sin cuentas y sin internet. Solo tu música.", color = TextDim) },
             leadingContent = { Icon(Icons.Rounded.Info, contentDescription = null) },
             colors = itemColors,
