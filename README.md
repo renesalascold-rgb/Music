@@ -2,10 +2,15 @@
 
 Reproductor de música para Android, **sin anuncios, sin cuentas y sin internet**. Solo tu música.
 
+## Novedades de la 1.4
+
+- **Arreglado**: títulos, íconos y textos que salían negros (y no se veían) sobre el fondo oscuro, sobre todo en el reproductor.
+- La hora, la batería y los botones de Android ahora siempre se ven claros, aunque el celular esté en modo claro.
+- **Texto de la app personalizable** (Ajustes → Apariencia → Texto de la app): color y fuente de títulos, listas y botones.
+
 ## Novedades de la 1.3
 
 - **Letra personalizable** (Ajustes → Apariencia → Letra de las canciones): color (blanco, acento, crema, dorado, rosa, menta, celeste), fuente (Moderna, Clásica, Máquina, Manuscrita), tamaño y negrita, con vista previa en vivo.
-- Opción para **usar esa fuente en toda la app**.
 
 ## Novedades de la 1.2
 

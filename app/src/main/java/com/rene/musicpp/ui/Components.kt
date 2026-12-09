@@ -91,6 +91,7 @@ import com.rene.musicpp.ui.theme.IridescentBrush
 import com.rene.musicpp.ui.theme.IridescentFolderIcon
 import com.rene.musicpp.ui.theme.MintColor
 import com.rene.musicpp.ui.theme.TextDim
+import com.rene.musicpp.ui.theme.TextMain
 import com.rene.musicpp.ui.theme.glass
 import com.rene.musicpp.ui.theme.iridescentBorder
 import com.rene.musicpp.util.formatTime
@@ -198,7 +199,7 @@ fun GlassChip(label: String, selected: Boolean, fontFamily: FontFamily? = null, 
         base.glass(shape)
     }
     Box(styled.clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, fontFamily = fontFamily, color = if (selected) Color.White else TextDim)
+        Text(label, style = MaterialTheme.typography.labelLarge, fontFamily = fontFamily, color = if (selected) TextMain else TextDim)
     }
 }
 
@@ -222,10 +223,10 @@ fun GlassButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = if (enabled) Color.White else TextDim)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = if (enabled) TextMain else TextDim)
             Spacer(Modifier.width(8.dp))
         }
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (enabled) Color.White else TextDim)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (enabled) TextMain else TextDim)
     }
 }
 
@@ -265,7 +266,7 @@ fun SongRow(
             Text(
                 song.title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (isCurrent) MintColor else Color.White,
+                color = if (isCurrent) MintColor else TextMain,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -667,7 +668,7 @@ fun GlowPlayButton(isPlaying: Boolean, onClick: () -> Unit, size: Dp = 76.dp) {
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(size * 0.5f))
+            Icon(icon, contentDescription = description, tint = TextMain, modifier = Modifier.size(size * 0.5f))
         }
     }
 }
@@ -721,7 +722,7 @@ fun FolderCard(
             folder.name.uppercase(),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = if (folder.hidden) TextDim else Color.White,
+            color = if (folder.hidden) TextDim else TextMain,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(end = 10.dp),

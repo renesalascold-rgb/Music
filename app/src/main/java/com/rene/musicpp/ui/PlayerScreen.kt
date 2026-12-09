@@ -90,6 +90,7 @@ import com.rene.musicpp.ui.theme.AccentColor
 import com.rene.musicpp.ui.theme.AuroraBackground
 import com.rene.musicpp.ui.theme.MintColor
 import com.rene.musicpp.ui.theme.TextDim
+import com.rene.musicpp.ui.theme.TextMain
 import com.rene.musicpp.ui.theme.glass
 import com.rene.musicpp.util.formatTime
 import kotlinx.coroutines.delay
@@ -127,7 +128,7 @@ fun PlayerScreen(vm: MainViewModel, onClose: () -> Unit) {
             .fillMaxSize()
             // Evita que los toques pasen a la pantalla de abajo.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-        intensity = if (showLyrics) 0.7f else 2.2f,
+        intensity = if (showLyrics) 0.7f else 1.6f,
     ) {
         Column(
             Modifier
@@ -191,7 +192,7 @@ fun PlayerScreen(vm: MainViewModel, onClose: () -> Unit) {
                     Icon(
                         if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = if (isFavorite) "Quitar de favoritas" else "Agregar a favoritas",
-                        tint = if (isFavorite) Color(0xFFFF8AD8) else Color.White,
+                        tint = if (isFavorite) Color(0xFFFF8AD8) else TextMain,
                     )
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -439,7 +440,7 @@ private fun QueueSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             e.title,
-                            color = if (isCurrent) AccentColor else Color.White,
+                            color = if (isCurrent) AccentColor else TextMain,
                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

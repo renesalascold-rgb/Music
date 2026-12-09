@@ -23,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,6 +51,7 @@ import com.rene.musicpp.ui.theme.LyricsTextColor
 import com.rene.musicpp.ui.theme.MinimalBg
 import com.rene.musicpp.ui.theme.MinimalCard
 import com.rene.musicpp.ui.theme.TextDim
+import com.rene.musicpp.ui.theme.TextMain
 
 /** Ajustes de diseño: estilo, color de acento, brillos y tamaño de la letra. Se aplican al instante. */
 @Composable
@@ -208,19 +208,55 @@ fun AppearanceSection() {
         }
     }
 
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { Appearance.update { it.copy(appFont = !it.appFont) } }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("Usar esta fuente en toda la app", style = MaterialTheme.typography.bodyLarge)
-            Text("Títulos, listas y botones con la fuente «${s.lyricsFont.label}»", style = MaterialTheme.typography.bodySmall, color = TextDim)
-        }
-        Switch(checked = s.appFont, onCheckedChange = { on -> Appearance.update { it.copy(appFont = on) } })
+
+    // ---------- Texto de la app ----------
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Spacer(Modifier.height(16.dp))
+        Text("Texto de la app", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            "Títulos, listas, botones e íconos.",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextDim,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text("Color", style = MaterialTheme.typography.titleSmall)
     }
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(LyricsColor.entries.size) { i ->
+            val choice = LyricsColor.entries[i]
+            val selected = s.appTextColor == choice
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(choice.color ?: AccentColor)
+                        .then(if (selected) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)
+                        .clickable { Appearance.update { it.copy(appTextColor = choice) } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF111111))
+                }
+                Text(choice.label, style = MaterialTheme.typography.labelSmall, color = TextDim)
+            }
+        }
+    }
+    Text("Fuente", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(LyricsFont.entries.size) { i ->
+            val font = LyricsFont.entries[i]
+            GlassChip(font.label, selected = s.appFontChoice == font, fontFamily = font.family) {
+                Appearance.update { it.copy(appFontChoice = font) }
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
 }
 
 @Composable
@@ -277,7 +313,7 @@ private fun StylePreview(style: DesignStyle, selected: Boolean, modifier: Modifi
         Text(
             style.label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) accent else Color.White,
+            color = if (selected) accent else TextMain,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         )
     }

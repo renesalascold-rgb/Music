@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -77,6 +78,7 @@ import com.rene.musicpp.ui.theme.AuroraBackground
 import com.rene.musicpp.ui.theme.GlassFillStrong
 import com.rene.musicpp.ui.theme.MusicPPTheme
 import com.rene.musicpp.ui.theme.TextDim
+import com.rene.musicpp.ui.theme.TextMain
 import com.rene.musicpp.ui.theme.glass
 
 class MainActivity : ComponentActivity() {
@@ -84,7 +86,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Hora, batería y barra de navegación siempre en claro, aunque el celular esté en modo claro.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             MusicPPTheme {
                 MusicPPApp(vm)
@@ -238,6 +244,7 @@ private fun MainScaffold(vm: MainViewModel) {
     AuroraBackground(Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = Color.Transparent,
+            contentColor = TextMain,
             bottomBar = {
                 Column {
                     if (hasSong != null) MiniPlayer(vm, onOpen = { showPlayer = true })
@@ -255,8 +262,8 @@ private fun MainScaffold(vm: MainViewModel) {
                                 icon = { Icon(t.icon, contentDescription = null) },
                                 label = { Text(t.label, maxLines = 1) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Color.White,
-                                    selectedTextColor = Color.White,
+                                    selectedIconColor = TextMain,
+                                    selectedTextColor = TextMain,
                                     indicatorColor = GlassFillStrong,
                                     unselectedIconColor = TextDim,
                                     unselectedTextColor = TextDim,

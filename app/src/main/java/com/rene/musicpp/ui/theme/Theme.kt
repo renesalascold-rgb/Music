@@ -6,12 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,8 +84,9 @@ data class AppearanceSettings(
     val lyricsFont: LyricsFont = LyricsFont.DEFAULT,
     val lyricsColor: LyricsColor = LyricsColor.WHITE,
     val lyricsBold: Boolean = true,
-    /** Usar la fuente de la letra también en toda la app. */
-    val appFont: Boolean = false,
+    /** Color y fuente del texto de la app (títulos, listas, botones). */
+    val appTextColor: LyricsColor = LyricsColor.WHITE,
+    val appFontChoice: LyricsFont = LyricsFont.DEFAULT,
 )
 
 /** Ajustes de diseño. Al cambiarlos, toda la app se actualiza al instante. */
@@ -104,7 +107,8 @@ object Appearance {
             lyricsFont = LyricsFont.entries.getOrNull(p.getInt("lyricsFont", 0)) ?: LyricsFont.DEFAULT,
             lyricsColor = LyricsColor.entries.getOrNull(p.getInt("lyricsColor", 0)) ?: LyricsColor.WHITE,
             lyricsBold = p.getBoolean("lyricsBold", true),
-            appFont = p.getBoolean("appFont", false),
+            appTextColor = LyricsColor.entries.getOrNull(p.getInt("appTextColor", 0)) ?: LyricsColor.WHITE,
+            appFontChoice = LyricsFont.entries.getOrNull(p.getInt("appFontChoice", 0)) ?: LyricsFont.DEFAULT,
         )
     }
 
@@ -119,7 +123,8 @@ object Appearance {
             ?.putInt("lyricsFont", s.lyricsFont.ordinal)
             ?.putInt("lyricsColor", s.lyricsColor.ordinal)
             ?.putBoolean("lyricsBold", s.lyricsBold)
-            ?.putBoolean("appFont", s.appFont)
+            ?.putInt("appTextColor", s.appTextColor.ordinal)
+            ?.putInt("appFontChoice", s.appFontChoice.ordinal)
             ?.apply()
     }
 
@@ -133,7 +138,11 @@ val MinimalBg = Color(0xFF0A0A0A)
 val MinimalCard = Color(0xFF161617)
 val SheetColor = Color(0xFF17181F)
 val Card2Color = Color(0xFF22232B)
-val TextDim = Color(0xFF9C9EAB)
+/** Color principal del texto de la app. */
+val TextMain: Color get() = Appearance.current.appTextColor.color ?: AccentColor
+
+/** Texto secundario: el mismo color, más tenue pero legible. */
+val TextDim: Color get() = TextMain.copy(alpha = 0.68f)
 val GlassFill = Color.White.copy(alpha = 0.055f)
 val GlassFillStrong = Color.White.copy(alpha = 0.10f)
 val GlassBorder = Color.White.copy(alpha = 0.12f)
@@ -164,16 +173,17 @@ val IridescentBrush: Brush
 fun MusicPPTheme(content: @Composable () -> Unit) {
     val accent = AccentColor
     val minimal = Appearance.isMinimal
-    val scheme = remember(accent, minimal) {
+    val textColor = TextMain
+    val scheme = remember(accent, minimal, textColor) {
         darkColorScheme(
             primary = accent,
             onPrimary = Color(0xFF14121F),
             secondary = accent,
             onSecondary = Color.Black,
             background = if (minimal) MinimalBg else BgColor,
-            onBackground = Color.White,
+            onBackground = textColor,
             surface = if (minimal) MinimalBg else BgColor,
-            onSurface = Color.White,
+            onSurface = textColor,
             surfaceVariant = Card2Color,
             onSurfaceVariant = TextDim,
             surfaceContainerLowest = BgColor,
@@ -182,17 +192,17 @@ fun MusicPPTheme(content: @Composable () -> Unit) {
             surfaceContainerHigh = Card2Color,
             surfaceContainerHighest = Color(0xFF2C2D36),
             secondaryContainer = accent.copy(alpha = 0.22f),
-            onSecondaryContainer = Color.White,
+            onSecondaryContainer = textColor,
             outline = Color(0xFF3A3B45),
             outlineVariant = Color(0xFF2A2B33),
         )
     }
-    val font = Appearance.current.lyricsFont
-    val useFont = Appearance.current.appFont
-    val typography = remember(font, useFont) {
-        if (useFont) Typography().withFont(font.family) else Typography()
+    val font = Appearance.current.appFontChoice
+    val typography = remember(font) { Typography().withFont(font.family) }
+    MaterialTheme(colorScheme = scheme, typography = typography) {
+        // Color por defecto de todo texto e ícono: así nada sale negro sobre el fondo oscuro.
+        CompositionLocalProvider(LocalContentColor provides textColor, content = content)
     }
-    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
 }
 
 private fun Typography.withFont(f: FontFamily) = Typography(

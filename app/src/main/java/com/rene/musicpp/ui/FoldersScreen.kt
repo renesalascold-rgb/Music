@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rene.musicpp.data.MusicFolder
 import com.rene.musicpp.ui.theme.IridescentFolderIcon
 import com.rene.musicpp.ui.theme.TextDim
+import com.rene.musicpp.ui.theme.TextMain
 import com.rene.musicpp.ui.theme.glass
 import com.rene.musicpp.util.norm
 
@@ -202,11 +203,11 @@ private fun FolderFooter(
         Column(horizontalAlignment = Alignment.End) {
             Row(Modifier.clickable(onClick = onCycleSort).padding(4.dp)) {
                 Text("Ordenar por: ", style = MaterialTheme.typography.labelMedium, color = TextDim)
-                Text("${sort.label} ↓", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                Text("${sort.label} ↓", style = MaterialTheme.typography.labelMedium, color = TextMain)
             }
             Row(Modifier.clickable(onClick = onToggleView).padding(4.dp)) {
                 Text("Vista: ", style = MaterialTheme.typography.labelMedium, color = TextDim)
-                Text(if (grid) "Cuadrícula" else "Lista", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                Text(if (grid) "Cuadrícula" else "Lista", style = MaterialTheme.typography.labelMedium, color = TextMain)
             }
         }
     }
@@ -229,7 +230,7 @@ private fun FolderListRow(folder: MusicFolder, onClick: () -> Unit, menu: () -> 
             Text(
                 folder.name + if (folder.hidden) "  · oculta" else "",
                 fontWeight = FontWeight.SemiBold,
-                color = if (folder.hidden) TextDim else Color.White,
+                color = if (folder.hidden) TextDim else TextMain,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

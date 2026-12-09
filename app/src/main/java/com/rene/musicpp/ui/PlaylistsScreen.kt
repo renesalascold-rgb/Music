@@ -55,6 +55,7 @@ import com.rene.musicpp.data.Song
 import com.rene.musicpp.ui.theme.Card2Color
 import com.rene.musicpp.ui.theme.MintColor
 import com.rene.musicpp.ui.theme.TextDim
+import com.rene.musicpp.ui.theme.TextMain
 import com.rene.musicpp.ui.theme.glass
 import com.rene.musicpp.util.norm
 
@@ -269,7 +270,7 @@ fun SongPickerSheet(
                             s.title,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            color = if (already) TextDim else if (s.key in selected) MintColor else Color.White,
+                            color = if (already) TextDim else if (s.key in selected) MintColor else TextMain,
                         )
                         Text(
                             if (already) "Ya está en la playlist" else s.artist,
