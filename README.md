@@ -1,6 +1,22 @@
-# MusicPP
+# Cuicacalli
+
+*Cuicacalli* significa **«casa del canto»** en náhuatl: así se llamaban las casas donde se enseñaba a cantar y danzar.
+(Antes esta app se llamaba MusicPP.)
 
 Reproductor de música para Android, **sin anuncios, sin cuentas y sin internet**. Solo tu música.
+
+## Novedades de la 1.5
+
+- **Nuevo nombre: Cuicacalli.** Se instala encima de MusicPP y conserva tus playlists, favoritas y ajustes.
+- **Temas** (Ajustes → Apariencia): seis de fábrica con nombres en náhuatl — Cozamalotl (arcoíris), Itztli (obsidiana),
+  Tonatiuh (sol), Cuauhtla (bosque), Yohualli (noche) y Teponaztli (tambor) — y puedes **guardar los tuyos** con nombre.
+  Mantén presionado uno tuyo para borrarlo.
+- **Color libre**: el círculo arcoíris al final de cada fila abre un selector para elegir cualquier color de acento,
+  de fondo, de la letra y del texto.
+- **Fondo vivo**: el fondo puede tomar los colores de la **portada** de la canción que suena, o ser **una foto tuya**,
+  con controles para oscurecer y desenfocar. (El desenfoque de fotos necesita Android 12 o más nuevo.)
+- **Formas y tamaños**: portadas redondeadas, cuadradas, en círculo o como **disco que gira** mientras suena;
+  esquinas ajustables; lista compacta, normal o amplia; lista con o sin portadas; título en mayúsculas o normal.
 
 ## Novedades de la 1.4
 
@@ -46,9 +62,9 @@ Reproductor de música para Android, **sin anuncios, sin cuentas y sin internet*
 
 ## Cómo obtener el APK (sin instalar nada en tu compu)
 
-1. Crea un repositorio nuevo en GitHub (por ejemplo `MusicPP`) y sube **todo el contenido** de esta carpeta, incluida la carpeta oculta `.github`.
+1. Crea un repositorio nuevo en GitHub (por ejemplo `Cuicacalli`) y sube **todo el contenido** de esta carpeta, incluida la carpeta oculta `.github`.
 2. GitHub compila solo: entra a la pestaña **Actions** y espera a que termine "Compilar APK" (unos 5 minutos).
-3. Ve a **Releases** (columna derecha de tu repo) y descarga `MusicPP.apk` desde el celular.
+3. Ve a **Releases** (columna derecha de tu repo) y descarga `Cuicacalli.apk` desde el celular.
 4. Ábrelo y permite "instalar apps de origen desconocido" cuando Android lo pida.
 
 Cada vez que subas cambios, se genera un APK nuevo.

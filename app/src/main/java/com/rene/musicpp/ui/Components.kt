@@ -92,6 +92,7 @@ import com.rene.musicpp.ui.theme.IridescentFolderIcon
 import com.rene.musicpp.ui.theme.MintColor
 import com.rene.musicpp.ui.theme.TextDim
 import com.rene.musicpp.ui.theme.TextMain
+import com.rene.musicpp.ui.theme.coverShapeFor
 import com.rene.musicpp.ui.theme.glass
 import com.rene.musicpp.ui.theme.iridescentBorder
 import com.rene.musicpp.util.formatTime
@@ -113,8 +114,9 @@ fun Artwork(
     sizePx: Int = 160,
 ) {
     val context = LocalContext.current
+    // La forma (redondeada, cuadrada, círculo o disco) se elige en Ajustes → Apariencia.
     Box(
-        modifier.clip(RoundedCornerShape(corner)).background(Card2Color),
+        modifier.clip(coverShapeFor(corner)).background(Card2Color),
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = TextDim, modifier = Modifier.size(iconSize))
@@ -244,24 +246,32 @@ fun SongRow(
     selected: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // Tamaño de fila y portadas: Ajustes → Apariencia → Formas y tamaños.
+    val density = Appearance.current.density
+    val showArt = Appearance.current.listArt
     Row(
         Modifier
             .fillMaxWidth()
             .background(if (selected) GlassFillStrong else Color.Transparent)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 16.dp, end = 4.dp, top = density.pad.dp, bottom = density.pad.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp)) {
-            Artwork(song.artUri, Modifier.matchParentSize())
-            if (selected) {
-                Box(
-                    Modifier.matchParentSize().clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.55f)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Check, contentDescription = "Seleccionada", tint = MintColor) }
+        if (showArt) {
+            Box(Modifier.size(density.art.dp)) {
+                Artwork(song.artUri, Modifier.matchParentSize())
+                if (selected) {
+                    Box(
+                        Modifier.matchParentSize().clip(coverShapeFor(8.dp)).background(Color.Black.copy(alpha = 0.55f)),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Check, contentDescription = "Seleccionada", tint = MintColor) }
+                }
             }
+            Spacer(Modifier.width(12.dp))
+        } else if (selected) {
+            Icon(Icons.Rounded.Check, contentDescription = "Seleccionada", tint = MintColor)
+            Spacer(Modifier.width(12.dp))
         }
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 song.title,
@@ -313,7 +323,7 @@ fun MiniPlayer(vm: MainViewModel, onOpen: () -> Unit) {
     Column(
         Modifier
             .padding(horizontal = 10.dp, vertical = 6.dp)
-            .glass(RoundedCornerShape(16.dp), fill = Color(0xE61A1B23))
+            .glass(RoundedCornerShape(16.dp), fill = Card2Color.copy(alpha = 0.92f))
             .clickable(onClick = onOpen)
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {

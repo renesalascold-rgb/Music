@@ -75,6 +75,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rene.musicpp.ui.theme.AccentColor
 import com.rene.musicpp.ui.theme.AuroraBackground
+import com.rene.musicpp.ui.theme.BgColor
+import com.rene.musicpp.ui.theme.Card2Color
+import com.rene.musicpp.ui.theme.NowArt
 import com.rene.musicpp.ui.theme.GlassFillStrong
 import com.rene.musicpp.ui.theme.MusicPPTheme
 import com.rene.musicpp.ui.theme.TextDim
@@ -159,7 +162,7 @@ private fun PermissionScreen(onRequest: () -> Unit, onOpenSettings: () -> Unit) 
         Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = AccentColor, modifier = Modifier.size(72.dp))
         Spacer(Modifier.height(16.dp))
         Text(
-            "MusicPP necesita ver tu música",
+            "Cuicacalli necesita ver tu música",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -174,6 +177,14 @@ private fun PermissionScreen(onRequest: () -> Unit, onOpenSettings: () -> Unit) 
         GlassButton("Dar permiso", null, onRequest, highlighted = true)
         TextButton(onClick = onOpenSettings) { Text("Abrir ajustes de la app") }
     }
+}
+
+/** Le avisa al fondo «Portada» qué canción suena, sin redibujar el resto de la pantalla. */
+@Composable
+private fun ArtSync(vm: MainViewModel) {
+    val state by vm.player.collectAsStateWithLifecycle()
+    val art = state.nowPlaying?.artUri
+    LaunchedEffect(art) { NowArt.uri = art }
 }
 
 private data class Tab(val label: String, val icon: ImageVector)
@@ -241,6 +252,7 @@ private fun MainScaffold(vm: MainViewModel) {
         if (tab == TAB_PLAYLISTS) openPlaylist = null else openFolder = null
     }
 
+    ArtSync(vm)
     AuroraBackground(Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -248,7 +260,7 @@ private fun MainScaffold(vm: MainViewModel) {
             bottomBar = {
                 Column {
                     if (hasSong != null) MiniPlayer(vm, onOpen = { showPlayer = true })
-                    NavigationBar(containerColor = Color(0xF20C0D11), tonalElevation = 0.dp) {
+                    NavigationBar(containerColor = BgColor.copy(alpha = 0.94f), tonalElevation = 0.dp) {
                         TABS.forEachIndexed { i, t ->
                             NavigationBarItem(
                                 selected = tab == i,
@@ -311,7 +323,7 @@ private fun MainScaffold(vm: MainViewModel) {
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
-                    Modifier.glass(RoundedCornerShape(20.dp), fill = Color(0xF01A1B23)).padding(28.dp),
+                    Modifier.glass(RoundedCornerShape(20.dp), fill = Card2Color.copy(alpha = 0.95f)).padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     CircularProgressIndicator()

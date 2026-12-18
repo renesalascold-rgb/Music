@@ -75,8 +75,17 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import com.rene.musicpp.ui.theme.Appearance
+import com.rene.musicpp.ui.theme.BgColor
+import com.rene.musicpp.ui.theme.CoverShape
 import com.rene.musicpp.ui.theme.LyricsTextColor
+import com.rene.musicpp.ui.theme.coverShapeFor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -174,15 +183,37 @@ fun PlayerScreen(vm: MainViewModel, onClose: () -> Unit) {
                         LyricsView(lyrics, position, lyricsLoading, onSeek = vm::seekTo, modifier = Modifier.fillMaxSize())
                     }
                 } else {
-                    val frame = RoundedCornerShape(22.dp)
+                    // Forma de la portada: Ajustes → Apariencia. «Disco que gira» da vueltas mientras suena.
+                    val isDisc = Appearance.current.coverShape == CoverShape.DISC
+                    val frame = coverShapeFor(22.dp)
+                    val spin = remember { Animatable(0f) }
+                    LaunchedEffect(isDisc, state.isPlaying) {
+                        if (isDisc && state.isPlaying) {
+                            while (true) {
+                                spin.animateTo(spin.value + 360f, tween(durationMillis = 26000, easing = LinearEasing))
+                            }
+                        }
+                    }
                     Box(
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
+                            .graphicsLayer { rotationZ = if (isDisc) spin.value % 360f else 0f }
                             .glass(frame, fill = Color.White.copy(alpha = 0.04f), border = Color.White.copy(alpha = 0.22f))
-                            .padding(1.dp)
+                            .padding(1.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Artwork(np?.artUri, Modifier.fillMaxSize(), corner = 21.dp, iconSize = 96.dp, sizePx = 900)
+                        if (isDisc) {
+                            // El centro del disco.
+                            Box(
+                                Modifier
+                                    .size(46.dp)
+                                    .clip(CircleShape)
+                                    .background(BgColor)
+                                    .border(2.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                            )
+                        }
                     }
                 }
             }
@@ -197,7 +228,7 @@ fun PlayerScreen(vm: MainViewModel, onClose: () -> Unit) {
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        (np?.title ?: "Nada sonando").uppercase(),
+                        (np?.title ?: "Nada sonando").let { if (Appearance.current.titleCaps) it.uppercase() else it },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -205,7 +236,7 @@ fun PlayerScreen(vm: MainViewModel, onClose: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        np?.artist.orEmpty().uppercase(),
+                        np?.artist.orEmpty().let { if (Appearance.current.titleCaps) it.uppercase() else it },
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextDim,
                         letterSpacing = 1.sp,

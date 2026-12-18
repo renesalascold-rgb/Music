@@ -27,17 +27,17 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Renombrar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk MusicPP.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Cuicacalli.apk
 
       - name: Guardar APK (artefacto)
         uses: actions/upload-artifact@v4
         with:
-          name: MusicPP
-          path: MusicPP.apk
+          name: Cuicacalli
+          path: Cuicacalli.apk
 
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: MusicPP (compilación ${{ github.run_number }})
-          files: MusicPP.apk
+          name: Cuicacalli (compilación ${{ github.run_number }})
+          files: Cuicacalli.apk
