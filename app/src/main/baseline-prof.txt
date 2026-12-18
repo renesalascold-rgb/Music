@@ -1,0 +1,4 @@
+# Perfil base: le dice a Android que compile por adelantado todo el código de la app
+# (en vez de interpretarlo al principio). Así el scroll no se traba en celulares de gama baja.
+HSPLcom/rene/musicpp/**->**(**)**
+Lcom/rene/musicpp/**;

@@ -14,8 +14,8 @@ android {
         applicationId = "com.rene.musicpp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     // Firma fija: así cada APK nuevo se instala encima del anterior sin borrar tus playlists.

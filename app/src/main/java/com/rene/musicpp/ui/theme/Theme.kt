@@ -33,7 +33,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Canvas as GfxCanvas
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -495,11 +501,35 @@ fun AuroraBackground(
     Box(modifier.background(if (minimal) MinimalBg else BgColor)) {
         if (!minimal && image == null) {
             val strength = intensity * settings.glow
+            // Los destellos se pintan UNA vez en una imagen a media resolución y luego solo se copia:
+            // antes eran 5 capas de degradado a pantalla completa en cada cuadro del scroll.
             Box(
                 Modifier
                     .matchParentSize()
-                    .background(Brush.verticalGradient(listOf(BgTop, BgColor)))
-                    .drawBehind { if (strength > 0f) drawAurora(strength) }
+                    .graphicsLayer()
+                    .drawWithCache {
+                        val top = BgTop
+                        val bottom = BgColor
+                        val w = (size.width / 2f).toInt()
+                        val h = (size.height / 2f).toInt()
+                        val img = if (w > 0 && h > 0) {
+                            ImageBitmap(w, h).also { bmp ->
+                                CanvasDrawScope().draw(this, layoutDirection, GfxCanvas(bmp), Size(w.toFloat(), h.toFloat())) {
+                                    drawRect(Brush.verticalGradient(listOf(top, bottom)))
+                                    if (strength > 0f) drawAurora(strength)
+                                }
+                            }
+                        } else null
+                        onDrawBehind {
+                            if (img != null) {
+                                drawImage(
+                                    img,
+                                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                                    filterQuality = FilterQuality.Low,
+                                )
+                            }
+                        }
+                    }
             )
         }
         if (showImage) {
@@ -529,6 +559,8 @@ private fun Backdrop(image: Any?, sizePx: Int, blur: Float, dim: Float, modifier
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
+                        // Capa propia: el fondo no se vuelve a desenfocar cada vez que la lista se mueve.
+                        .graphicsLayer()
                         .then(if (blur > 0.5f) Modifier.blur(blur.dp) else Modifier),
                 )
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = dim.coerceIn(0f, 0.95f))))

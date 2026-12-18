@@ -5,6 +5,11 @@
 
 Reproductor de música para Android, **sin anuncios, sin cuentas y sin internet**. Solo tu música.
 
+## Novedades de la 1.6
+
+- **Scroll más fluido**, sobre todo en celulares de gama baja: el APK ahora se compila en versión optimizada
+  (antes salía la de depuración), el código se precompila al instalar y el fondo tornasol se pinta una sola vez.
+
 ## Novedades de la 1.5
 
 - **Nuevo nombre: Cuicacalli.** Se instala encima de MusicPP y conserva tus playlists, favoritas y ajustes.
